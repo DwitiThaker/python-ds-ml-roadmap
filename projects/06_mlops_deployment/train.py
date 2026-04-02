@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime, timezone
 
+from typing import Any
 import joblib
 import numpy as np
 from sklearn.datasets import make_classification
@@ -39,8 +40,8 @@ def train() -> None:
 
     # Basic hyperparameter tuning via cross-validation
     best_score = -1.0
-    best_params: dict = {}
-    param_grid = [
+    best_params: dict[str, int | None] = {}
+    param_grid: list[dict[str, int | None]] = [
         {"n_estimators": 50, "max_depth": 5},
         {"n_estimators": 100, "max_depth": 10},
         {"n_estimators": 100, "max_depth": None},
@@ -77,7 +78,7 @@ def train() -> None:
     joblib.dump(model, model_path)
     print(f"Model saved → {model_path}")
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "accuracy": round(test_accuracy, 4),
         "cv_accuracy": round(best_score, 4),
         "n_features": n_features,
