@@ -1,7 +1,7 @@
 """FastAPI application for serving ML predictions."""
 
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, AsyncIterator
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
@@ -16,11 +16,11 @@ from app.schemas import (
 )
 
 _model: Any = None
-_metadata: dict = {}
+_metadata: dict[str, Any] = {}
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Load the model once at startup."""
     global _model, _metadata
     try:
@@ -41,12 +41,12 @@ app = FastAPI(
 
 
 @app.get("/")
-def root():
+def root() -> dict[str, str]:
     return {"message": "MLOps Prediction API", "docs": "/docs"}
 
 
 @app.get("/health", response_model=HealthResponse)
-def health():
+def health() -> HealthResponse:
     return HealthResponse(
         status="healthy",
         model_loaded=_model is not None,
@@ -77,12 +77,12 @@ def _predict_single(features: list[float]) -> PredictionResponse:
 
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict(request: PredictionRequest):
+def predict(request: PredictionRequest) -> PredictionResponse:
     return _predict_single(request.features)
 
 
 @app.post("/predict/batch", response_model=BatchPredictionResponse)
-def predict_batch(request: BatchPredictionRequest):
+def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
     if not request.samples:
         raise HTTPException(status_code=422, detail="samples list must not be empty")
     results = [_predict_single(sample) for sample in request.samples]
